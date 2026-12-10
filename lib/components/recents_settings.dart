@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../dartvel_client/dartvel_client.dart';
+import '../services/close_log.dart';
 import '../services/launcher_logic.dart';
 import '../services/launcher_store.dart';
 import '../services/signal_log.dart';
@@ -92,6 +93,45 @@ Widget _recentsSettings(BuildContext context, {VoidCallback? onClose}) {
     if (status.value.isNotEmpty) DVText(status.value).modifier(mono(size: 13).backgroundColor(LauncherColors.surface).rounded(8).padding(10).semanticRole('status')),
   ], spacing: 10, crossAlign: DVCrossAlign.start);
 
+  // Closing an app. Force stop is the one way that works for every app on
+  // every Android version, and it needs the Recents accessibility service.
+  final LauncherOptions options = snapshot.value.layout.options;
+  final DVSignal<String> testing = context.signal('');
+  final Widget closing = DVBox.list(<Widget>[
+    heading('closing apps'),
+    say('Closing an app in Recents first asks Android to stop it. Some apps start again, or cannot be stopped that way (music players, apps with a notification that stays). Force stop does what you do in Settings: it opens the app\'s info page, presses Force stop and OK for you, and comes back. Settings shows for a moment.'),
+    DVText('${options.forceStopApps ? '● on' : '○ off'}  Force stop apps when closing them').modifier(
+      mono(size: 14, bold: options.forceStopApps, color: options.forceStopApps ? LauncherColors.accent : LauncherColors.text)
+          .paddingSymmetric(horizontal: 8, vertical: 10)
+          .minimumTapTarget(width: 48, height: 48)
+          .semanticLabel('Force stop apps when closing them, ${options.forceStopApps ? 'on' : 'off'}')
+          .tooltip('Press Force stop for you on the app\'s info page when you close an app in Recents')
+          .onTap(() async => status.value = await LauncherStore.instance.setOptions(options.copyWith(forceStopApps: !options.forceStopApps))),
+    ),
+    say(on == true ? 'The Recents service is on, so Force stop can run.' : 'Force stop also needs the Recents service above to be on; it is not on now.', color: on == true ? LauncherColors.accent : LauncherColors.muted),
+  ], spacing: 10, crossAlign: DVCrossAlign.start);
+
+  final List<DVInstalledApp> testable = snapshot.value.recentApps.take(5).toList();
+  final List<CloseAttempt> attempts = snapshot.value.closeLog;
+  final CloseAttempt? lastAttempt = attempts.firstOrNull;
+  final Widget closeTest = DVBox.list(<Widget>[
+    heading('close test'),
+    say('Closes an app for real, with the same steps as the X in Recents, and writes down what the phone said. The card stays. The last $closeLogSize closes are listed below, newest first.'),
+    if (lastAttempt?.report case final DVAppCloseReport said)
+      say('This phone: ${said.manufacturer} ${said.brand} ${said.display}, Android SDK ${said.sdkInt}.', color: LauncherColors.accent)
+    else
+      say('Run a test to see this phone\'s make, build and Android version here.', color: LauncherColors.muted),
+    if (testable.isEmpty) say('Open an app from Dev Launcher first; it shows here to test.', color: LauncherColors.muted),
+    for (final DVInstalledApp app in testable)
+      link('test: close ${app.label}', 'Close ${app.label} now and record what the phone said', () async {
+        testing.value = 'Closing ${app.label}...';
+        testing.value = await LauncherStore.instance.testClose(app.packageName);
+      }),
+    if (testing.value.isNotEmpty) DVText(testing.value).modifier(mono(size: 13).backgroundColor(LauncherColors.surface).rounded(8).padding(10).semanticRole('status')),
+    for (final CloseAttempt attempt in attempts)
+      DVBox.list(<Widget>[for (final String line in attempt.lines) DVText(line).modifier(mono(size: 12))], spacing: 2, crossAlign: DVCrossAlign.start, modifier: DVModifier().backgroundColor(LauncherColors.surface).rounded(6).paddingSymmetric(horizontal: 10, vertical: 8)),
+  ], spacing: 8, crossAlign: DVCrossAlign.start);
+
   // Which side of the dock the Recents button takes. "Follow device" puts it
   // where this phone's navigation bar has Recents.
   final RecentsSide chosen = snapshot.value.layout.recentsSide;
@@ -142,6 +182,6 @@ Widget _recentsSettings(BuildContext context, {VoidCallback? onClose}) {
     DVBox(DVText('recents settings').modifier(mono(size: 14, color: LauncherColors.accent).paddingSymmetric(vertical: 10).maxLines(1).overflow(TextOverflow.ellipsis).semanticHeading(1)), DVModifier().fill()),
   ], spacing: 8, crossAlign: DVCrossAlign.center, modifier: DVModifier().paddingOnly(left: side, right: side, top: 4, bottom: 8));
 
-  final Widget body = DVBox.list(<Widget>[sideSetting, service, diagnostics], spacing: 24, modifier: DVModifier().paddingOnly(left: side, right: side, top: 8, bottom: 12).maxWidth(760)).scrollable();
+  final Widget body = DVBox.list(<Widget>[sideSetting, service, closing, closeTest, diagnostics], spacing: 24, modifier: DVModifier().paddingOnly(left: side, right: side, top: 8, bottom: 12).maxWidth(760)).scrollable();
   return DVBox.list(<Widget>[header, DVBox(body, DVModifier().fill())], spacing: 0, modifier: DVModifier().backgroundColor(LauncherColors.page).height(size.height));
 }

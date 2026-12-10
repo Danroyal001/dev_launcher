@@ -179,8 +179,8 @@ enum LauncherTheme { device, dark, light }
 
 /// The launcher's own settings. Every standard launcher's gestures are on by
 /// default; reading contacts asks for a permission, so it waits to be chosen.
-class const LauncherOptions({final bool swipeDownShade = true, final bool doubleTapLock = true, final bool pinchSettings = true, final bool badges = true, final bool searchWeb = true, final bool searchContacts = false, final LauncherTheme theme = LauncherTheme.device}) {
-  LauncherOptions copyWith({bool? swipeDownShade, bool? doubleTapLock, bool? pinchSettings, bool? badges, bool? searchWeb, bool? searchContacts, LauncherTheme? theme}) => LauncherOptions(
+class const LauncherOptions({final bool swipeDownShade = true, final bool doubleTapLock = true, final bool pinchSettings = true, final bool badges = true, final bool searchWeb = true, final bool searchContacts = false, final bool forceStopApps = true, final LauncherTheme theme = LauncherTheme.device}) {
+  LauncherOptions copyWith({bool? swipeDownShade, bool? doubleTapLock, bool? pinchSettings, bool? badges, bool? searchWeb, bool? searchContacts, bool? forceStopApps, LauncherTheme? theme}) => LauncherOptions(
         theme: theme ?? this.theme,
         swipeDownShade: swipeDownShade ?? this.swipeDownShade,
         doubleTapLock: doubleTapLock ?? this.doubleTapLock,
@@ -188,9 +188,10 @@ class const LauncherOptions({final bool swipeDownShade = true, final bool double
         badges: badges ?? this.badges,
         searchWeb: searchWeb ?? this.searchWeb,
         searchContacts: searchContacts ?? this.searchContacts,
+        forceStopApps: forceStopApps ?? this.forceStopApps,
       );
 
-  Map<String, Object?> toJson() => <String, Object?>{'swipeDownShade': swipeDownShade, 'doubleTapLock': doubleTapLock, 'pinchSettings': pinchSettings, 'badges': badges, 'searchWeb': searchWeb, 'searchContacts': searchContacts, if (theme != LauncherTheme.device) 'theme': theme.name};
+  Map<String, Object?> toJson() => <String, Object?>{'swipeDownShade': swipeDownShade, 'doubleTapLock': doubleTapLock, 'pinchSettings': pinchSettings, 'badges': badges, 'searchWeb': searchWeb, 'searchContacts': searchContacts, 'forceStopApps': forceStopApps, if (theme != LauncherTheme.device) 'theme': theme.name};
 
   static LauncherOptions fromJson(Object? value) {
     if (value is! Map) return const LauncherOptions();
@@ -202,6 +203,7 @@ class const LauncherOptions({final bool swipeDownShade = true, final bool double
       badges: flag('badges', true),
       searchWeb: flag('searchWeb', true),
       searchContacts: flag('searchContacts', false),
+      forceStopApps: flag('forceStopApps', true),
       theme: LauncherTheme.values.where((LauncherTheme each) => each.name == value['theme']).firstOrNull ?? LauncherTheme.device,
     );
   }
