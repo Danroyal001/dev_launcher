@@ -97,38 +97,46 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.8"
+  cupertino_ui:
+    dependency: transitive
+    description:
+      name: cupertino_ui
+      sha256: "97e193a476a8aae209594f9378dfffe4912ab9a4fe9616a8caacdcb788a8133f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.8"
   dartvel_cli:
     dependency: "direct dev"
     description:
       name: dartvel_cli
-      sha256: "787c805e2797b5ed3a5533930a3039305fffbfe93e27a736889e1d32c0f03293"
+      sha256: "9cb91c78bbb5d7f18c9a6c8ab7f49a1b47b06254eb1910681163470caf4a6c04"
       url: "https://pub.dev"
     source: hosted
-    version: "3.47.22"
+    version: "3.50.4"
   dartvel_core:
     dependency: "direct main"
     description:
       name: dartvel_core
-      sha256: fff363c3f4a3c623f36c1aedb9e915e65e35fbb429c5b7ace53806069ce56e11
+      sha256: ab74cc6527eb02be945fda4b02912b8186b8c83901e258dd88912b1befe34754
       url: "https://pub.dev"
     source: hosted
-    version: "3.47.22"
+    version: "3.50.4"
   dartvel_flutter:
     dependency: "direct main"
     description:
       name: dartvel_flutter
-      sha256: "3580fd0257b29b9abc72b219378f9e11fff8ce348f7109170ed9d1cdab9d99aa"
+      sha256: "155c8a05284ccd0dfffb048fd63edd4caf1840f606185e222ea20e63630df7e4"
       url: "https://pub.dev"
     source: hosted
-    version: "3.47.22"
+    version: "3.50.4"
   dartvel_shelf:
     dependency: "direct main"
     description:
       name: dartvel_shelf
-      sha256: "20174cad630f73abf834ad9db03b9c62fe4f3926432ba7a243d274cb493aa2b3"
+      sha256: eb37164f59bce80c9c7ea7da370842168981deac1c7f4d3d0b94405484a361e7
       url: "https://pub.dev"
     source: hosted
-    version: "3.47.22"
+    version: "3.50.4"
   dbus:
     dependency: transitive
     description:
@@ -187,6 +195,11 @@ packages:
     version: "7.0.1"
   flutter:
     dependency: "direct main"
+    description: flutter
+    source: sdk
+    version: "0.0.0"
+  flutter_localizations:
+    dependency: transitive
     description: flutter
     source: sdk
     version: "0.0.0"
@@ -320,6 +333,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.0.0"
+  listen:
+    dependency: transitive
+    description:
+      name: listen
+      sha256: "47501a08016a43fcad79252439d723f50f14f88fa7bfd8a177e0a417e5c9e1f2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.1"
   logging:
     dependency: transitive
     description:
@@ -344,6 +365,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
+  material_ui:
+    dependency: "direct main"
+    description:
+      name: material_ui
+      sha256: a18af9f26adffed477925df0217e9a34e0ec932c5a67cc5588a7fa1e21e1cad7
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.13.0"
   meta:
     dependency: transitive
     description:
@@ -577,10 +606,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "2a122cbe059f8b610d3a5415f42e255b6c17b1f21eee1d960f31080237fb4f11"
+      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.12"
+    version: "0.7.14"
   typed_data:
     dependency: transitive
     description:
@@ -593,10 +622,10 @@ packages:
     dependency: transitive
     description:
       name: vector_math
-      sha256: "1d774bbdf6b72a0b12122fc1560c9c2d2a67db5a4a4cc2bd8a5c990ab20e3188"
+      sha256: fa49e1674cb84acb900141714e6c6e1f9ae099827c24d141430ff6819db4e1bc
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.0"
+    version: "2.4.4"
   vm_service:
     dependency: transitive
     description:
@@ -662,5 +691,5 @@ packages:
     source: hosted
     version: "2.2.4"
 sdks:
-  dart: ">=3.13.0 <4.0.0"
-  flutter: ">=3.47.0"
+  dart: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0"

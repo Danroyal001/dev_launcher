@@ -2,9 +2,10 @@
 // this app", never "select this text". No launcher screen has a selection
 // area (@DVPage(selectable: false) on every page); the search and command
 // fields still take typing, and every control keeps its name.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dev_launcher/dartvel_client/dartvel_client.dart';
+import 'package:dartvel_flutter/testing.dart';
 
 void main() {
   testWidgets('a long press on a heading or an app label selects nothing, on every screen', (WidgetTester tester) async {
@@ -62,6 +63,6 @@ void main() {
     await longPressSelectsNothing(find.textContaining('recents diagnostics'), 'diagnostics');
     // Names stay: the controls are still found by their labels.
     expect(find.bySemanticsLabel(RegExp('back')), findsWidgets);
-    expect(find.byTooltip('Empty the list of signals'), findsWidgets);
+    expect(find.dvTooltip('Empty the list of signals'), findsWidgets);
   });
 }

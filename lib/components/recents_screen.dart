@@ -46,6 +46,16 @@ Widget _recentsScreen(BuildContext context, {VoidCallback? onClose, VoidCallback
     if (problem.isEmpty) close();
   }
 
+  // Closing an app stops it on the phone first, then takes its card away; a
+  // phone that would not stop it keeps the card and says so.
+  Future<void> closeApp(String package) async {
+    status.value = await store.closeRecentApp(package);
+  }
+
+  Future<void> closeAll() async {
+    status.value = await store.closeAllRecentApps();
+  }
+
   Widget link(String label, String hint, VoidCallback onTap, {Color? color}) =>
       DVText(label).modifier(mono(size: 14, color: color).paddingSymmetric(horizontal: 8, vertical: 10).minimumTapTarget(width: 48, height: 48).tooltip(hint).onTap(onTap));
 
@@ -57,18 +67,18 @@ Widget _recentsScreen(BuildContext context, {VoidCallback? onClose, VoidCallback
   final double cardHeight = watch ? size.height * 0.6 : (size.height * 0.56).clamp(260.0, 640.0);
   Widget card(DVInstalledApp app) => DVBox.list(<Widget>[
         DVBox.row(<Widget>[
-          DVText('×').modifier(mono(size: 22, color: LauncherColors.text).centered().minimumTapTarget(width: 44, height: 44).semanticLabel('Remove ${app.label} from recent apps').tooltip('Close ${app.label} (swipe up)').onTap(() => store.forgetRecentApp(app.packageName))),
+          DVText('×').modifier(mono(size: 22, color: LauncherColors.text).centered().minimumTapTarget(width: 44, height: 44).semanticLabel('Close ${app.label}').tooltip('Close ${app.label} (swipe up)').onTap(() => closeApp(app.packageName))),
           AppIcon(app: app, size: 28),
           DVBox(DVText(app.label).modifier(mono(size: 14, bold: true).maxLines(1).overflow(TextOverflow.ellipsis)), DVModifier().fill()),
         ], spacing: 8, crossAlign: DVCrossAlign.center),
         DVBox(
           DVBox(AppIcon(app: app, size: watch ? 48 : 88), DVModifier().centered()),
-          DVModifier().fill().backgroundColor(cardColour(app.packageName)).rounded(20).semanticLabel('Open ${app.label}').tooltip('Open ${app.label}').onTap(() => open(app.packageName)).onSwipeUp(() => store.forgetRecentApp(app.packageName)),
+          DVModifier().fill().backgroundColor(cardColour(app.packageName)).rounded(20).semanticLabel('Open ${app.label}').tooltip('Open ${app.label}').onTap(() => open(app.packageName)).onSwipeUp(() => closeApp(app.packageName)),
         ),
       ], spacing: 8, modifier: DVModifier().width(cardWidth).height(cardHeight));
 
   final Widget clearAll = DVBox(
-    DVText('Clear all').modifier(mono(size: 14, bold: true, color: LauncherColors.page).backgroundColor(LauncherColors.text).rounded(24).paddingSymmetric(horizontal: 18, vertical: 12).minimumTapTarget(width: 48, height: 48).semanticLabel('Clear all recent apps').tooltip('Close every app in recent apps').onTap(store.clearRecents)),
+    DVText('Clear all').modifier(mono(size: 14, bold: true, color: LauncherColors.page).backgroundColor(LauncherColors.text).rounded(24).paddingSymmetric(horizontal: 18, vertical: 12).minimumTapTarget(width: 48, height: 48).semanticLabel('Clear all recent apps').tooltip('Close every app in recent apps').onTap(closeAll)),
     DVModifier().height(cardHeight).centered().paddingSymmetric(horizontal: 12),
   );
 

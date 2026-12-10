@@ -114,6 +114,11 @@ List<DVInstalledApp> decodeAppNames(String text) {
   }
 }
 
+/// What asking the phone to close an app came to: not asked (nothing can be
+/// closed here), stopped, refused (Android 14 and later: a home app may not
+/// stop other apps) or failed (the phone raised an error).
+enum _Closing { notAsked, stopped, refused, failed }
+
 /// The one store, shared by the home page and the app drawer.
 class LauncherStore {
   /// A store of its own; the app uses [instance].
@@ -299,6 +304,53 @@ class LauncherStore {
     _emit(_current.copyWith(recents: recents));
     unawaited(_writeText(recentsFile, encodeRecents(recents)));
     return '';
+  }
+
+  /// Closes [package] on the phone, then takes its card out of the recent
+  /// apps, as a phone's own Recents does. Where the phone raised an error the
+  /// app may still be running, so the card stays and the answer says so; ''
+  /// means closed. Where Android does not let a home app stop other apps
+  /// (Android 14 and later) the card still goes, and the answer says that
+  /// the app was only taken off the list. In the web preview, and anywhere
+  /// no app can be closed, it is just taken off the list.
+  Future<String> closeRecentApp(String package) async {
+    final String label = _current.app(package)?.label ?? package;
+    final _Closing closing = await _stop(package);
+    if (closing == _Closing.failed) return 'Could not close $label.';
+    await forgetRecentApp(package);
+    return closing == _Closing.refused ? _onlyOffTheList(label) : '';
+  }
+
+  /// [closeRecentApp] for every recent app. The cards of apps the phone could
+  /// not close stay, and the answer names them.
+  Future<String> closeAllRecentApps() async {
+    final List<String> failed = <String>[];
+    bool refused = false;
+    final List<String> kept = <String>[];
+    for (final String package in List<String>.of(_current.recents)) {
+      final _Closing closing = await _stop(package);
+      if (closing == _Closing.failed) {
+        failed.add(_current.app(package)?.label ?? package);
+        kept.add(package);
+      } else if (closing == _Closing.refused) {
+        refused = true;
+      }
+    }
+    await _saveRecents(kept);
+    if (failed.isNotEmpty) return 'Could not close ${failed.join(', ')}.';
+    return refused ? _onlyOffTheList(null) : '';
+  }
+
+  String _onlyOffTheList(String? label) =>
+      '${label ?? 'The apps'} ${label == null ? 'were' : 'was'} taken off the list. This version of Android does not let a home screen stop other apps.';
+
+  Future<_Closing> _stop(String package) async {
+    if (_current.preview || !DV.Platform.apps.canClose) return _Closing.notAsked;
+    try {
+      return await DV.Platform.apps.closeApp(package) ? _Closing.stopped : _Closing.refused;
+    } on Object {
+      return _Closing.failed;
+    }
   }
 
   /// Takes [package] out of the recent apps (it stays installed).

@@ -1,7 +1,7 @@
 // A long press on an app in the drawer opens its menu (open, pin, info,
 // uninstall). Until 0.1.9 the menu's name column had no width inside its row
 // and threw while laying out.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dev_launcher/dartvel_client/dartvel_client.dart';
 

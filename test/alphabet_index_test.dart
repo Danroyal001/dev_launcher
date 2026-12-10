@@ -3,7 +3,7 @@
 // the top of the list, with a bubble naming the letter while the finger is
 // down. It never filters: every app stays in the list. Letters with no apps
 // are dimmed. The search field has a clear button that keeps the focus.
-import 'package:flutter/material.dart' show TextField;
+import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:flutter/widgets.dart';
 import 'package:dev_launcher/services/launcher_store.dart';
 import 'package:dev_launcher/services/launcher_logic.dart';
