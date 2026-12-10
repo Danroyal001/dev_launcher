@@ -54,7 +54,7 @@ void main() {
     expect(find.bySemanticsLabel('Open Slack'), findsOneWidget);
     expect(find.bySemanticsLabel('Open Termux'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Remove Termux from recent apps'), warnIfMissed: false);
+    await tester.tap(find.bySemanticsLabel('Close Termux'), warnIfMissed: false);
     await settle(tester);
     expect(find.bySemanticsLabel('Open Termux'), findsNothing, reason: 'removed from the list');
     expect(LauncherStore.instance.current.recents, isNot(contains('com.termux')));
