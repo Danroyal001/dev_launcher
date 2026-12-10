@@ -49,10 +49,12 @@ Widget _recentsScreen(BuildContext context, {VoidCallback? onClose, VoidCallback
   // Closing an app stops it on the phone first, then takes its card away; a
   // phone that would not stop it keeps the card and says so.
   Future<void> closeApp(String package) async {
+    status.value = 'Closing ${store.current.app(package)?.label ?? package}...';
     status.value = await store.closeRecentApp(package);
   }
 
   Future<void> closeAll() async {
+    status.value = 'Closing every app... Settings opens for a moment for each one.';
     status.value = await store.closeAllRecentApps();
   }
 

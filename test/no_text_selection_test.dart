@@ -60,6 +60,8 @@ void main() {
     await tester.tap(find.text('Recents button settings'), warnIfMissed: false);
     await settle();
     await longPressSelectsNothing(find.text('recents settings'), 'recents settings');
+    // The close sections sit above the diagnostics now: scroll down to them.
+    await tester.dragUntilVisible(find.textContaining('recents diagnostics'), find.byType(Scrollable).first, const Offset(0, -300));
     await longPressSelectsNothing(find.textContaining('recents diagnostics'), 'diagnostics');
     // Names stay: the controls are still found by their labels.
     expect(find.bySemanticsLabel(RegExp('back')), findsWidgets);

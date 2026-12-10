@@ -68,10 +68,14 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await settle();
     expect(find.text('recents settings'), findsOneWidget);
+    expect(find.textContaining('Recents service is off'), findsOneWidget, reason: 'nothing answers in a test: off, not a crash');
+    // The close sections sit above the diagnostics now: scroll down to them.
+    await tester.dragUntilVisible(find.textContaining('recents diagnostics'), find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -450));
+    await settle();
     expect(find.textContaining('reason: recentapps'), findsOneWidget);
     expect(find.textContaining('+0.4 s'), findsOneWidget);
     expect(find.textContaining('Something covered Dev Launcher: arrived'), findsOneWidget);
-    expect(find.textContaining('Recents service is off'), findsOneWidget, reason: 'nothing answers in a test: off, not a crash');
 
     expect(await tester.binding.handlePopRoute(), isTrue);
     await settle();

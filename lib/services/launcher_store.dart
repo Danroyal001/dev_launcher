@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../dartvel_client/dartvel_client.dart';
+import 'close_log.dart';
 import 'launcher_logic.dart';
 
 const String layoutFile = 'dev-launcher/pins.json';
@@ -47,6 +48,7 @@ class const LauncherSnapshot({
   final String problem = '',
   final List<String> systemDock = const <String>[],
   final Map<String, int> badges = const <String, int>{},
+  final List<CloseAttempt> closeLog = const <CloseAttempt>[],
 }) {
   DVInstalledApp? app(String package) {
     for (final DVInstalledApp each in apps) {
@@ -82,7 +84,7 @@ class const LauncherSnapshot({
   /// How many notifications the apps in [folder] are showing between them.
   int folderBadge(LauncherFolder folder) => <int>[for (final String package in folder.apps) badgeFor(package)].fold(0, (int sum, int each) => sum + each);
 
-  LauncherSnapshot copyWith({List<DVInstalledApp>? apps, LauncherLayout? layout, List<String>? recents, bool? preview, bool? loading, bool? isDefault, String? problem, List<String>? systemDock, Map<String, int>? badges}) => LauncherSnapshot(
+  LauncherSnapshot copyWith({List<DVInstalledApp>? apps, LauncherLayout? layout, List<String>? recents, bool? preview, bool? loading, bool? isDefault, String? problem, List<String>? systemDock, Map<String, int>? badges, List<CloseAttempt>? closeLog}) => LauncherSnapshot(
         apps: apps ?? this.apps,
         layout: layout ?? this.layout,
         recents: recents ?? this.recents,
@@ -92,6 +94,7 @@ class const LauncherSnapshot({
         problem: problem ?? this.problem,
         systemDock: systemDock ?? this.systemDock,
         badges: badges ?? this.badges,
+        closeLog: closeLog ?? this.closeLog,
       );
 }
 
@@ -114,15 +117,14 @@ List<DVInstalledApp> decodeAppNames(String text) {
   }
 }
 
-/// What asking the phone to close an app came to: not asked (nothing can be
-/// closed here), stopped, refused (Android 14 and later: a home app may not
-/// stop other apps) or failed (the phone raised an error).
-enum _Closing { notAsked, stopped, refused, failed }
-
 /// The one store, shared by the home page and the app drawer.
 class LauncherStore {
   /// A store of its own; the app uses [instance].
-  LauncherStore({this.retryDelays = const <Duration>[Duration(milliseconds: 1500), Duration(seconds: 4)]});
+  LauncherStore({this.retryDelays = const <Duration>[Duration(milliseconds: 1500), Duration(seconds: 4)], this.closeCheckDelay = const Duration(milliseconds: 1500)});
+
+  /// How long after asking Android to stop an app the Close test looks at the
+  /// app's state again (the 1.5 s the Close test reports).
+  final Duration closeCheckDelay;
 
   /// How long to wait before asking Android for the apps again when an answer
   /// was empty or failed. A home app starts with the phone, often before
@@ -307,49 +309,173 @@ class LauncherStore {
   }
 
   /// Closes [package] on the phone, then takes its card out of the recent
-  /// apps, as a phone's own Recents does. Where the phone raised an error the
-  /// app may still be running, so the card stays and the answer says so; ''
-  /// means closed. Where Android does not let a home app stop other apps
-  /// (Android 14 and later) the card still goes, and the answer says that
-  /// the app was only taken off the list. In the web preview, and anywhere
-  /// no app can be closed, it is just taken off the list.
+  /// apps, as a phone's own Recents does. The order: ask Android to stop its
+  /// background processes; then, when the person's setting allows it and the
+  /// Recents accessibility service is on, Force stop through the app's info
+  /// page (the one thing that works for every app on every Android version).
+  /// The answer is what the person is told: '' when the app is stopped, a
+  /// plain sentence otherwise. Where the phone raised an error the app may
+  /// still be running, so the card stays. In the web preview, and anywhere no
+  /// app can be closed, the card is just taken off the list.
   Future<String> closeRecentApp(String package) async {
     final String label = _current.app(package)?.label ?? package;
-    final _Closing closing = await _stop(package);
-    if (closing == _Closing.failed) return 'Could not close $label.';
-    await forgetRecentApp(package);
-    return closing == _Closing.refused ? _onlyOffTheList(label) : '';
+    if (_closing) return 'Still closing another app.';
+    _closing = true;
+    try {
+      final CloseAttempt? attempt = await _closeOnPhone(package);
+      if (attempt != null) _emit(_current.copyWith(closeLog: withAttempt(_current.closeLog, attempt)));
+      if (attempt?.outcome == CloseOutcome.kept) return 'Could not close $label.';
+      await forgetRecentApp(package);
+      return attempt == null ? '' : _closeMessage(attempt);
+    } finally {
+      _closing = false;
+    }
   }
 
   /// [closeRecentApp] for every recent app. The cards of apps the phone could
   /// not close stay, and the answer names them.
   Future<String> closeAllRecentApps() async {
-    final List<String> failed = <String>[];
-    bool refused = false;
-    final List<String> kept = <String>[];
-    for (final String package in List<String>.of(_current.recents)) {
-      final _Closing closing = await _stop(package);
-      if (closing == _Closing.failed) {
-        failed.add(_current.app(package)?.label ?? package);
-        kept.add(package);
-      } else if (closing == _Closing.refused) {
-        refused = true;
+    if (_closing) return 'Still closing another app.';
+    _closing = true;
+    try {
+      final List<String> failed = <String>[];
+      final List<String> kept = <String>[];
+      String said = '';
+      for (final String package in List<String>.of(_current.recents)) {
+        final CloseAttempt? attempt = await _closeOnPhone(package);
+        if (attempt != null) _emit(_current.copyWith(closeLog: withAttempt(_current.closeLog, attempt)));
+        if (attempt?.outcome == CloseOutcome.kept) {
+          failed.add(_current.app(package)?.label ?? package);
+          kept.add(package);
+        } else if (attempt != null && said.isEmpty) {
+          said = _closeMessage(attempt);
+        }
       }
+      await _saveRecents(kept);
+      if (failed.isNotEmpty) return 'Could not close ${failed.join(', ')}.';
+      return said;
+    } finally {
+      _closing = false;
     }
-    await _saveRecents(kept);
-    if (failed.isNotEmpty) return 'Could not close ${failed.join(', ')}.';
-    return refused ? _onlyOffTheList(null) : '';
   }
 
-  String _onlyOffTheList(String? label) =>
-      '${label ?? 'The apps'} ${label == null ? 'were' : 'was'} taken off the list. This version of Android does not let a home screen stop other apps.';
-
-  Future<_Closing> _stop(String package) async {
-    if (_current.preview || !DV.Platform.apps.canClose) return _Closing.notAsked;
+  /// Runs one close of [package] for the Close test on the Recents settings
+  /// screen: the same steps and the same log line, and nothing is taken off the
+  /// list. The answer is the line the screen shows.
+  Future<String> testClose(String package) async {
+    if (_closing) return 'Still closing another app.';
+    _closing = true;
     try {
-      return await DV.Platform.apps.closeApp(package) ? _Closing.stopped : _Closing.refused;
+      final CloseAttempt? attempt = await _closeOnPhone(package, lookAgain: true);
+      if (attempt == null) return 'Nothing can be closed here (a browser preview).';
+      _emit(_current.copyWith(closeLog: withAttempt(_current.closeLog, attempt)));
+      return _closeMessage(attempt).isEmpty ? '${attempt.label} was closed.' : _closeMessage(attempt);
+    } finally {
+      _closing = false;
+    }
+  }
+
+  bool _closing = false;
+
+  /// What the person is told about [attempt]; '' when the app was stopped.
+  String _closeMessage(CloseAttempt attempt) {
+    final DVAppCloseReport? report = attempt.report;
+    switch (attempt.outcome) {
+      case CloseOutcome.closed:
+        return '';
+      case CloseOutcome.kept:
+        return 'Could not close ${attempt.label}.';
+      case CloseOutcome.asked:
+        final String more = attempt.forceStop != null ? attempt.forceStop!.explanation : (attempt.forceStopNote ?? '');
+        return 'Asked Android to stop ${attempt.label}. It cannot say whether that worked, and some apps start again.${more.isEmpty ? '' : ' $more'}';
+      case CloseOutcome.onlyDropped:
+        final String why = attempt.forceStop != null && !attempt.forceStop!.didStop ? attempt.forceStop!.explanation : (attempt.forceStopNote ?? report?.skipped ?? '');
+        return '${attempt.label} was only taken off the list, not stopped.${why.isEmpty ? '' : ' $why'}';
+    }
+  }
+
+  /// The close, step by step; null where nothing can be closed (no platform
+  /// call, or the web preview).
+  Future<CloseAttempt?> _closeOnPhone(String package, {bool lookAgain = false}) async {
+    if (_current.preview || !DV.Platform.apps.canClose) return null;
+    final String label = _current.app(package)?.label ?? package;
+    final DateTime at = DateTime.now();
+    DVAppCloseReport? report;
+    String? reportError;
+    try {
+      report = await DV.Platform.apps.closeAppReport(package);
+    } on Object catch (error) {
+      reportError = '$error'.replaceFirst('Bad state: ', '');
+    }
+    bool? hasForegroundService;
+    try {
+      hasForegroundService = (await DV.Platform.apps.foregroundServiceApps)?.contains(package);
     } on Object {
-      return _Closing.failed;
+      hasForegroundService = null;
+    }
+
+    // Force stop is the sure way; Android cannot say whether the background
+    // kill took (it hides other apps' processes), so it runs whenever it can.
+    DVForceStopResult? forceStop;
+    String? forceStopNote;
+    if (!_current.layout.options.forceStopApps) {
+      forceStopNote = 'Force stop apps when closing them is off in the recents settings.';
+    } else if (report?.wasStopped == true) {
+      forceStopNote = 'the phone already has this app stopped';
+    } else if (!await _recentsServiceOn()) {
+      forceStopNote = 'Turn on Dev Launcher Recents in Accessibility to force stop apps for you.';
+    } else {
+      try {
+        forceStop = await DV.Platform.apps.forceStop(package);
+      } on Object {
+        forceStop = DVForceStopResult.unavailable;
+      }
+    }
+
+    DVAppState? stateAfterKill;
+    DVAppState? stateAfterForceStop;
+    try {
+      if (forceStop == null && report?.worked == true && lookAgain) {
+        await Future<void>.delayed(closeCheckDelay);
+        stateAfterKill = await DV.Platform.apps.appState(package);
+      } else if (forceStop != null) {
+        stateAfterForceStop = await DV.Platform.apps.appState(package);
+      }
+    } on Object {
+      // The state is only for the log.
+    }
+
+    final bool alreadyStopped = report?.wasStopped == true;
+    final CloseOutcome outcome;
+    if (forceStop?.didStop == true || alreadyStopped) {
+      outcome = CloseOutcome.closed;
+    } else if (reportError != null || report?.error != null) {
+      outcome = CloseOutcome.kept;
+    } else if (report?.worked == true) {
+      outcome = CloseOutcome.asked;
+    } else {
+      outcome = CloseOutcome.onlyDropped;
+    }
+    return CloseAttempt(
+      at: at,
+      package: package,
+      label: label,
+      outcome: outcome,
+      report: report,
+      reportError: reportError,
+      stateAfterKill: stateAfterKill,
+      hasForegroundService: hasForegroundService,
+      forceStop: forceStop,
+      forceStopNote: forceStopNote,
+      stateAfterForceStop: stateAfterForceStop,
+    );
+  }
+
+  Future<bool> _recentsServiceOn() async {
+    try {
+      return await DV.Platform.apps.isRecentsServiceOn;
+    } on Object {
+      return false;
     }
   }
 

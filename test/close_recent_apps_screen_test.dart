@@ -6,10 +6,11 @@ import 'dart:typed_data';
 
 import 'package:dev_launcher/dartvel_client/dartvel_client.dart';
 import 'package:dev_launcher/services/launcher_store.dart';
+import 'package:flutter/services.dart' show ByteData, StringCodec;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const List<String> _bindings = <String>['apps.list', 'apps.icon', 'apps.open', 'apps.isDefaultLauncher', 'apps.defaultFor', 'apps.closeApp'];
+const List<String> _bindings = <String>['apps.list', 'apps.icon', 'apps.open', 'apps.isDefaultLauncher', 'apps.defaultFor', 'apps.closeApp', 'apps.closeReport', 'apps.state', 'apps.homePressedAt'];
 
 final List<String> _closed = <String>[];
 bool _phoneRefuses = false;
@@ -52,14 +53,25 @@ void main() {
     DVNativeBridge.register('apps.open', (Object? _) => true);
     DVNativeBridge.register('apps.isDefaultLauncher', (Object? _) => true);
     DVNativeBridge.register('apps.defaultFor', (Object? _) => null);
-    DVNativeBridge.register('apps.closeApp', (Object? arguments) {
+    DVNativeBridge.register('apps.homePressedAt', (Object? _) => 0);
+    DVNativeBridge.register('apps.closeApp', (Object? _) => true);
+    DVNativeBridge.register('apps.state', (Object? _) => <String, Object?>{'installed': true, 'stopped': false, 'system': false});
+    DVNativeBridge.register('apps.closeReport', (Object? arguments) {
       if (_phoneRefuses) throw StateError('SecurityException');
-      _closed.add('${(arguments as Map)['package']}');
-      return true;
+      final String package = '${(arguments as Map)['package']}';
+      _closed.add(package);
+      return <String, Object?>{'package': package, 'sdk': 31, 'permissionGranted': true, 'requested': true, 'stopped': false, 'system': false};
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler('dev.dartvel/home_app', (ByteData? message) async {
+      final String question = const StringCodec().decodeMessage(message) ?? '';
+      // The Recents service is off here: this file is about the buttons reaching the phone.
+      if (question == 'recentsService.isOn') return const StringCodec().encodeMessage('false');
+      return null;
     });
   });
 
   tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler('dev.dartvel/home_app', null);
     for (final String binding in _bindings) {
       DVNativeBridge.unregister(binding);
     }
@@ -105,5 +117,27 @@ void main() {
     await _settle(tester);
     expect(_closed, unorderedEquals(<String>['com.termux', 'com.slack']));
     expect(LauncherStore.instance.current.recents, isEmpty);
+  });
+
+  testWidgets('the Recents settings screen has a Close test that closes an app for real and lists what the phone said', (WidgetTester tester) async {
+    await _openRecents(tester);
+    await tester.tap(find.textContaining('Recents button settings'), warnIfMissed: false);
+    await _settle(tester);
+    expect(find.text('recents settings'), findsOneWidget);
+    final Finder test = find.text('test: close Slack');
+    await tester.dragUntilVisible(test, find.byType(Scrollable).first, const Offset(0, -200));
+    expect(find.textContaining('close test'), findsWidgets);
+    await tester.ensureVisible(test);
+    await _settle(tester);
+    await tester.tap(test, warnIfMissed: false);
+    // The store looks at the app again 1.5 s after the call: that wait is on the test clock.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await _settle(tester);
+    expect(_closed, <String>['com.slack']);
+    expect(find.textContaining('Android SDK 31'), findsWidgets, reason: 'the phone\'s facts are on the screen');
+    expect(find.textContaining('force stop: not tried'), findsWidgets, reason: 'the Recents service is off in this file, so every close says why Force stop was not tried');
+    expect(LauncherStore.instance.current.recents, contains('com.slack'), reason: 'a test close keeps the card');
   });
 }
