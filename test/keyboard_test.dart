@@ -19,7 +19,7 @@
 // drawer; with the keyboard gone everything is back where it was.
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dev_launcher/dartvel_client/dartvel_client.dart';
 

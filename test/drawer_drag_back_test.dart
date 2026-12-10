@@ -6,6 +6,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dev_launcher/dartvel_client/dartvel_client.dart';
+import 'package:dartvel_flutter/testing.dart';
 
 void main() {
   testWidgets('Back closes a drawer dragged open whose release never arrived', (WidgetTester tester) async {
@@ -30,7 +31,7 @@ void main() {
 
     // Drag the handle above the dock most of the way up, and keep the finger
     // down: no release, so the drawer never settles.
-    final Offset handle = tester.getCenter(find.byTooltip('Drag up, or tap, for all apps').first);
+    final Offset handle = tester.getCenter(find.dvTooltip('Drag up, or tap, for all apps').first);
     final TestGesture finger = await tester.startGesture(handle);
     for (int step = 0; step < 12; step++) {
       await finger.moveBy(Offset(0, -screenHeight * 0.06));
