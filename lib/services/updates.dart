@@ -94,7 +94,7 @@ String sizeText(int bytes) => bytes >= 1024 * 1024 ? '${(bytes / (1024 * 1024)).
 
 /// What a processor name means to a person.
 String abiName(String abi) => switch (abi) {
-      'armeabi-v7a' => '32-bit ARM phones (Tecno, Infinix, itel and other older phones)',
+      'armeabi-v7a' => '32-bit ARM phones (older and lower-cost phones)',
       'arm64-v8a' => '64-bit ARM phones (most phones since 2017)',
       'x86_64' => 'x86 devices (emulators, some Chromebooks)',
       _ => 'other devices',

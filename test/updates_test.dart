@@ -88,6 +88,14 @@ void main() {
       expect(abiName('armeabi-v7a'), contains('32-bit'));
       expect(abiName('arm64-v8a'), contains('64-bit'));
     });
+
+    // Owner, 22 Dec 2026 (Galaxy A37): "You hardcoded the Tecno?" The labels say
+    // what a phone is, never whose phone or which brand.
+    test('processor labels name no phone brand', () {
+      for (final String abi in <String>['armeabi-v7a', 'arm64-v8a', 'x86_64', 'mips']) {
+        expect(abiName(abi), isNot(matches(RegExp(r'Tecno|Infinix|itel|Samsung|Xiaomi|Google|Pixel', caseSensitive: false))), reason: abi);
+      }
+    });
   });
 
   group('the updates screen', () {
