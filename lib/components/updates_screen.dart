@@ -15,6 +15,7 @@ import '../services/launcher_logic.dart';
 import '../services/launcher_store.dart';
 import '../services/updates.dart';
 import 'theme.dart';
+import '../services/distribution.dart';
 
 @DVFunctionalWidget()
 Widget _updatesScreen(BuildContext context, {VoidCallback? onClose}) {
@@ -100,7 +101,12 @@ Widget _updatesScreen(BuildContext context, {VoidCallback? onClose}) {
     DVBox(DVText('updates').modifier(mono(size: 14, color: LauncherColors.accent).paddingSymmetric(vertical: 10).maxLines(1).overflow(TextOverflow.ellipsis).semanticHeading(1)), DVModifier().fill()),
   ], spacing: 8, crossAlign: DVCrossAlign.start, modifier: DVModifier().paddingOnly(left: side, right: side, top: watch ? side * 0.4 : 4, bottom: 8));
 
-  final Widget body = DVBox.list(<Widget>[
+  final Widget body = !selfUpdates
+      ? DVBox.list(<Widget>[
+          DVText('This phone: Dev Launcher $launcherVersion').modifier(mono(size: 14)),
+          DVText('Google Play keeps Dev Launcher up to date. Open Google Play to see if a newer version is out.').modifier(mono(size: 14, color: LauncherColors.muted).maxWidth(720)),
+        ], spacing: 14, crossAlign: DVCrossAlign.start, modifier: DVModifier().paddingOnly(left: side, right: side, top: 8, bottom: 24))
+      : DVBox.list(<Widget>[
     DVText('This phone: Dev Launcher $launcherVersion${abi.isEmpty ? '' : ' ($abi)'}').modifier(mono(size: 14)),
     if (check.checking && release == null) DVText('Asking GitHub for the newest version…').modifier(mono(size: 14, color: LauncherColors.muted).semanticRole('status')),
     if (check.problem.isNotEmpty) DVText(check.problem).modifier(mono(size: 13).backgroundColor(LauncherColors.surface).rounded(8).padding(10).semanticRole('status')),

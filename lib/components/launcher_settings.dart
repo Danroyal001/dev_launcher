@@ -13,6 +13,7 @@ import '../services/launcher_store.dart';
 import '../services/updates.dart' show launcherVersion;
 import 'launcher_home.dart' show followStore;
 import 'theme.dart';
+import '../services/distribution.dart';
 
 @DVFunctionalWidget()
 Widget _launcherSettings(BuildContext context, {required VoidCallback onClose, VoidCallback? onRecentsSettings, VoidCallback? onUpdates}) {
@@ -139,7 +140,8 @@ Widget _launcherSettings(BuildContext context, {required VoidCallback onClose, V
 
     heading('phone'),
     button('phone settings', 'Open the phone\'s own settings', () => say(() => attempt(DV.Platform.apps.openSystemSettings))),
-    if (onUpdates != null) button('updates · $launcherVersion', 'Which version this phone has, and the newest one', onUpdates),
+    if (onUpdates != null && selfUpdates) button('updates · $launcherVersion', 'Which version this phone has, and the newest one', onUpdates),
+    button('privacy', 'What Dev Launcher keeps and never sends', () => DV.Navigation.navigate(DVRoutes.privacy)),
   ], spacing: 8, modifier: DVModifier().paddingOnly(left: 20, right: 20, top: 8, bottom: 24).maxWidth(720)).scrollable();
 
   final Size size = MediaQuery.sizeOf(context);

@@ -16,6 +16,7 @@ import '../services/updates.dart';
 import 'app_tiles.dart';
 import 'launcher_home.dart' show deviceLocale, followStore;
 import 'theme.dart';
+import '../services/distribution.dart';
 
 @DVFunctionalWidget()
 Widget _appDrawer(BuildContext context, {VoidCallback? onClose, ValueChanged<double>? onDrag, ValueChanged<double>? onDragEnd, VoidCallback? onUpdates, VoidCallback? onSettings}) {
@@ -164,6 +165,9 @@ Widget _appDrawer(BuildContext context, {VoidCallback? onClose, ValueChanged<dou
     // Updates on the left, the drawer's settings on the right, one line.
     if (!watch)
       DVBox.wrapLine(<Widget>[
+        if (!selfUpdates)
+          DVText('version $launcherVersion').modifier(mono(size: 13, color: LauncherColors.muted).paddingSymmetric(horizontal: 8, vertical: 10).semanticLabel('This phone has Dev Launcher $launcherVersion; Google Play updates it'))
+        else
         DVText('updates · $launcherVersion').modifier(mono(size: 13, color: LauncherColors.muted).paddingSymmetric(horizontal: 8, vertical: 10).minimumTapTarget(width: 48, height: 48).semanticLabel('Updates: this phone has Dev Launcher $launcherVersion').tooltip('Which version this phone has, and the newest one to download').onTap(() => onUpdates != null ? onUpdates() : DV.Navigation.navigate(DVRoutes.updates))),
         if (onSettings != null) DVText('settings').modifier(mono(size: 13, color: LauncherColors.muted).paddingSymmetric(horizontal: 8, vertical: 10).minimumTapTarget(width: 48, height: 48).semanticLabel('Launcher settings').tooltip('Launcher settings: gestures, badges, hidden apps, wallpaper, backup').onTap(onSettings)),
         settingsLink,
