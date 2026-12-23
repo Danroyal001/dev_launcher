@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'distribution.dart';
 
 /// This build's version. A test keeps it equal to pubspec.yaml's.
 const String launcherVersion = '0.1.21';
@@ -128,7 +129,7 @@ class LauncherUpdates {
   }
 
   /// Asks GitHub for the newest release. One question at a time.
-  Future<void> check() => _running ??= _check().whenComplete(() => _running = null);
+  Future<void> check() => !selfUpdates ? Future<void>.value() : _running ??= _check().whenComplete(() => _running = null);
 
   /// Checks only when nothing has been asked yet this run.
   Future<void> checkOnce() => _current.release != null || _current.problem.isNotEmpty || _running != null ? Future<void>.value() : check();

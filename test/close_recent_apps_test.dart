@@ -12,6 +12,7 @@ import 'dart:typed_data';
 
 import 'package:dev_launcher/dartvel_client/dartvel_client.dart';
 import 'package:dev_launcher/services/close_log.dart';
+import 'package:dev_launcher/services/distribution.dart';
 import 'package:dev_launcher/services/launcher_logic.dart';
 import 'package:dev_launcher/services/launcher_store.dart';
 import 'package:flutter/services.dart' show ByteData, StringCodec;
@@ -120,6 +121,17 @@ void main() {
       expect(message, contains('Force stop apps when closing them is off'));
       expect(store.current.recents, isNot(contains('com.slack')), reason: 'the card goes either way');
       expect(store.current.closeLog.single.outcome, CloseOutcome.asked);
+    });
+
+    // The Google Play copy never presses Force stop in another app's settings through the accessibility
+    // service: Play allows that API only for accessibility tools. It only asks Android, and says so.
+    test('the Google Play copy never Force stops, even with the setting and the service on', () async {
+      distribution = LauncherDistribution.play;
+      addTearDown(() => distribution = builtFor);
+      final String message = await store.closeRecentApp('com.slack');
+      expect(phone.asked, <String>['closeReport:com.slack']);
+      expect(message, contains('Force stop is not part of the Google Play version'));
+      expect(store.current.recents, isNot(contains('com.slack')));
     });
 
     test('with the Recents service off, Force stop is not tried and the person is told how to turn it on', () async {

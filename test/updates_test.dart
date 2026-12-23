@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dev_launcher/services/launcher_store.dart';
+import 'package:dev_launcher/services/distribution.dart';
 import 'package:dev_launcher/services/updates.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,42 @@ void main() {
       expect(compareVersions('0.1.13-rc1', '0.1.13'), lessThan(0));
       expect(compareVersions('0.2.0', '0.1.99'), greaterThan(0));
       expect(compareVersions('0.1.12', '0.1.14'), lessThan(0));
+    });
+  });
+
+  // Google Play forbids an app updating itself outside Play: the Play copy never asks GitHub and offers
+  // no downloads; it says Play updates it.
+  group('the Google Play copy', () {
+    setUp(() => distribution = LauncherDistribution.play);
+    tearDown(() {
+      distribution = builtFor;
+      LauncherUpdates.instance.reset();
+    });
+
+    test('this repository builds the GitHub copy unless the Play bundle script switches it', () {
+      expect(builtFor, LauncherDistribution.github);
+    });
+
+    test('never asks GitHub', () async {
+      int asked = 0;
+      LauncherUpdates.instance.fetch = (Uri _) async {
+        asked++;
+        return _releaseJson;
+      };
+      await LauncherUpdates.instance.check();
+      await LauncherUpdates.instance.checkOnce();
+      expect(asked, 0);
+      expect(LauncherUpdates.instance.current.release, isNull);
+    });
+
+    testWidgets('the drawer shows the version, not updates, and the updates page offers no download', (WidgetTester tester) async {
+      LauncherUpdates.instance.fetch = (Uri _) async => _releaseJson;
+      await startApp(tester);
+      DV.Navigation.navigate(DVRoutes.updates);
+      await settle(tester);
+      expect(find.textContaining('Google Play'), findsWidgets);
+      expect(find.text('Download'), findsNothing);
+      expect(find.text('Share link'), findsNothing);
     });
   });
 

@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import '../dartvel_client/dartvel_client.dart';
 import 'close_log.dart';
 import 'launcher_logic.dart';
+import 'distribution.dart';
 
 const String layoutFile = 'dev-launcher/pins.json';
 const String recentsFile = 'dev-launcher/recents.json';
@@ -418,7 +419,9 @@ class LauncherStore {
     // kill took (it hides other apps' processes), so it runs whenever it can.
     DVForceStopResult? forceStop;
     String? forceStopNote;
-    if (!_current.layout.options.forceStopApps) {
+    if (!forceStopOffered) {
+      forceStopNote = 'Force stop is not part of the Google Play version.';
+    } else if (!_current.layout.options.forceStopApps) {
       forceStopNote = 'Force stop apps when closing them is off in the recents settings.';
     } else if (report?.wasStopped == true) {
       forceStopNote = 'the phone already has this app stopped';

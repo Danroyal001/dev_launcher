@@ -17,6 +17,7 @@ import '../services/launcher_store.dart';
 import '../services/signal_log.dart';
 import 'launcher_home.dart' show followStore;
 import 'theme.dart';
+import '../services/distribution.dart';
 
 @DVFunctionalWidget()
 Widget _recentsSettings(BuildContext context, {VoidCallback? onClose}) {
@@ -99,8 +100,9 @@ Widget _recentsSettings(BuildContext context, {VoidCallback? onClose}) {
   final DVSignal<String> testing = context.signal('');
   final Widget closing = DVBox.list(<Widget>[
     heading('closing apps'),
-    say('Closing an app in Recents first asks Android to stop it. Some apps start again, or cannot be stopped that way (music players, apps with a notification that stays). Force stop does what you do in Settings: it opens the app\'s info page, presses Force stop and OK for you, and comes back. Settings shows for a moment.'),
-    DVText('${options.forceStopApps ? '● on' : '○ off'}  Force stop apps when closing them').modifier(
+    if (forceStopOffered) say('Closing an app in Recents first asks Android to stop it. Some apps start again, or cannot be stopped that way (music players, apps with a notification that stays). Force stop does what you do in Settings: it opens the app\'s info page, presses Force stop and OK for you, and comes back. Settings shows for a moment.'),
+    if (!forceStopOffered) say('Closing an app asks Android to stop it. The Google Play version does not press Force stop for you.')
+    else DVText('${options.forceStopApps ? '● on' : '○ off'}  Force stop apps when closing them').modifier(
       mono(size: 14, bold: options.forceStopApps, color: options.forceStopApps ? LauncherColors.accent : LauncherColors.text)
           .paddingSymmetric(horizontal: 8, vertical: 10)
           .minimumTapTarget(width: 48, height: 48)
@@ -108,7 +110,7 @@ Widget _recentsSettings(BuildContext context, {VoidCallback? onClose}) {
           .tooltip('Press Force stop for you on the app\'s info page when you close an app in Recents')
           .onTap(() async => status.value = await LauncherStore.instance.setOptions(options.copyWith(forceStopApps: !options.forceStopApps))),
     ),
-    say(on == true ? 'The Recents service is on, so Force stop can run.' : 'Force stop also needs the Recents service above to be on; it is not on now.', color: on == true ? LauncherColors.accent : LauncherColors.muted),
+    if (forceStopOffered) say(on == true ? 'The Recents service is on, so Force stop can run.' : 'Force stop also needs the Recents service above to be on; it is not on now.', color: on == true ? LauncherColors.accent : LauncherColors.muted),
   ], spacing: 10, crossAlign: DVCrossAlign.start);
 
   final List<DVInstalledApp> testable = snapshot.value.recentApps.take(5).toList();
