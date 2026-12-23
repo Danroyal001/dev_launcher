@@ -44,6 +44,8 @@ flutter:
 
 dartvel:
   org: com.danieleffiong
+  app:
+    id: com.danieleffiong.dev_launcher
   backendHost: 0.0.0.0
   backendPort: 3000
   devBackendHost: http://localhost:3000
