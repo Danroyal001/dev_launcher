@@ -89,9 +89,15 @@ void main() {
     testWidgets('the drawer shows the version, not updates, and the updates page offers no download', (WidgetTester tester) async {
       LauncherUpdates.instance.fetch = (Uri _) async => _releaseJson;
       await startApp(tester);
-      DV.Navigation.navigate(DVRoutes.updates);
+      await tester.tap(find.bySemanticsLabel('All apps').first, warnIfMissed: false);
       await settle(tester);
-      expect(find.textContaining('Google Play'), findsWidgets);
+      expect(find.text('version $launcherVersion'), findsOneWidget, reason: 'the drawer shows the version');
+      expect(find.bySemanticsLabel(RegExp('^Updates')), findsNothing, reason: 'and no updates link');
+
+      // The updates screen itself, should anything open it.
+      await tester.pumpWidget(const Directionality(textDirection: TextDirection.ltr, child: UpdatesScreen()));
+      await settle(tester);
+      expect(find.textContaining('Google Play keeps Dev Launcher up to date'), findsOneWidget);
       expect(find.text('Download'), findsNothing);
       expect(find.text('Share link'), findsNothing);
     });

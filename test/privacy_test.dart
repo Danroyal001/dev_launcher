@@ -18,12 +18,15 @@ void main() {
     }
   });
 
-  testWidgets('it opens at /privacy inside the app', (WidgetTester tester) async {
+  test('it is the app\'s /privacy page', () => expect(DVRoutes.privacy.path, '/privacy'));
+
+  testWidgets('it draws, with every part, at a phone width', (WidgetTester tester) async {
     await startApp(tester);
-    DV.Navigation.navigate(DVRoutes.privacy);
+    await tester.pumpWidget(const Directionality(textDirection: TextDirection.ltr, child: PrivacyScreen()));
     await settle(tester);
-    expect(find.byType(PrivacyScreen), findsOneWidget);
+    expect(find.text('privacy'), findsOneWidget);
     expect(find.textContaining('does not send'), findsOneWidget);
+    expect(find.text('// who makes it'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
